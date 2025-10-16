@@ -1,0 +1,312 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Checklist Toilet - Aryaduta Medan</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; margin: 0; padding: 10px; background-color: #F5F5F5; line-height: 1.6; color: #333333; }
+        .logo-container { text-align: center; margin-bottom: 20px; padding: 10px; }
+        .logo { max-width: 100%; height: auto; max-height: 80px; width: auto; }
+        h1 { text-align: center; color: #B57C5B; margin: 10px 0; font-size: 1.8em; }
+        .form-container { background-color: #FFFFFF; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 15px; }
+        .form-group { flex: 1; min-width: 200px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9em; color: #666666; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; transition: border-color 0.3s; background-color: #FFFFFF; color: #333333; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #B57C5B; }
+        textarea { resize: vertical; min-height: 80px; }
+        .checklist-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; }
+        .checklist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        button { margin-top: 20px; padding: 12px 20px; background-color: #B57C5B; color: #FFFFFF; border: none; border-radius: 4px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; transition: background-color 0.3s; }
+        button:hover { background-color: #A36343; }
+        #status { margin-top: 15px; text-align: center; padding: 10px; border-radius: 4px; display: none; }
+        #status.success { background-color: #E8E8E8; color: #666666; border: 1px solid #ccc; display: block; }
+        #status.error { background-color: #F5E8E8; color: #A34747; border: 1px solid #E0B4B4; display: block; }
+        @media (max-width: 768px) { .form-row { flex-direction: column; gap: 10px; } .form-group { min-width: auto; } .checklist-grid { grid-template-columns: 1fr; gap: 10px; } h1 { font-size: 1.5em; } .form-container { padding: 15px; margin: 10px; } body { padding: 5px; } }
+        @media (max-width: 480px) { .logo { max-height: 60px; } h1 { font-size: 1.3em; } input, select, button { font-size: 16px; } }
+    </style>
+</head>
+<body>
+    <div class="logo-container">
+        <img src="data:image/png;base64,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" alt="Aryaduta Medan Logo" class="logo">
+    </div>
+    
+    <h1>Toilet Cleaning Checklist</h1>
+    
+    <div class="form-container">
+        <form id="checklistForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="area">Area:</label>
+                    <select id="area" required>
+                        <option value="">Pilih Area</option>
+                        <option value="LOTUS">LOTUS</option>
+                        <option value="ALAMANDA">ALAMANDA</option>
+                        <option value="SINGLE TOILET">SINGLE TOILET</option>
+                        <option value="SKY LOBBY">SKY LOBBY</option>
+                        <option value="ARYADUTA CLUB LOUNGE">ARYADUTA CLUB LOUNGE</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="checkedBy">Checked By (Nama SPV):</label>
+                    <input type="text" id="checkedBy" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="date">Date:</label>
+                    <input type="date" id="date" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="time">Time:</label>
+                    <input type="time" id="time" required>
+                </div>
+            </div>
+            
+            <div class="checklist-section">
+                <h3 style="color: #B57C5B; text-align: center; margin-bottom: 15px;">Checklist Items</h3>
+                <div class="checklist-grid">
+                    <div class="form-group">
+                        <label for="toiletDoor">Toilet Door:</label>
+                        <select id="toiletDoor" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="wallsPartition">Walls & Partition:</label>
+                        <select id="wallsPartition" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="mirror">Mirror:</label>
+                        <select id="mirror" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="wastafel">Wastafel:</label>
+                        <select id="wastafel" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="faucets">Faucets:</label>
+                        <select id="faucets" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="toiletBowl">Toilet Bowl:</label>
+                        <select id="toiletBowl" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="urinals">Urinals:</label>
+                        <select id="urinals" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="soapDispenser">Soap Dispenser:</label>
+                        <select id="soapDispenser" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="airFreshner">Air Freshner:</label>
+                        <select id="airFreshner" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="doorHandle">Door Handle:</label>
+                        <select id="doorHandle" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="handDryer">Hand Dryer:</label>
+                        <select id="handDryer" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="tissueRoll">Tissue Roll:</label>
+                        <select id="tissueRoll" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="floorDrain">Floor Drain:</label>
+                        <select id="floorDrain" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="thrashBin">Thrash Bin:</label>
+                        <select id="thrashBin" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cleaningTools">Cleaning Tools:</label>
+                        <select id="cleaningTools" required>
+                            <option value="">Pilih Status</option>
+                            <option value="CLEAN">CLEAN</option>
+                            <option value="DIRTY">DIRTY</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="remarks">Remarks:</label>
+                    <textarea id="remarks" rows="4" placeholder="Masukkan catatan tambahan jika ada..."></textarea>
+                </div>
+                
+                <button type="submit">Submit Checklist</button>
+            </div>
+        </form>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('checklistForm');
+        const status = document.getElementById('status');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                area: document.getElementById('area').value,
+                checkedBy: document.getElementById('checkedBy').value,
+                date: document.getElementById('date').value,
+                time: document.getElementById('time').value,
+                toiletDoor: document.getElementById('toiletDoor').value,
+                wallsPartition: document.getElementById('wallsPartition').value,
+                mirror: document.getElementById('mirror').value,
+                wastafel: document.getElementById('wastafel').value,
+                faucets: document.getElementById('faucets').value,
+                toiletBowl: document.getElementById('toiletBowl').value,
+                urinals: document.getElementById('urinals').value,
+                soapDispenser: document.getElementById('soapDispenser').value,
+                airFreshner: document.getElementById('airFreshner').value,
+                doorHandle: document.getElementById('doorHandle').value,
+                handDryer: document.getElementById('handDryer').value,
+                tissueRoll: document.getElementById('tissueRoll').value,
+                floorDrain: document.getElementById('floorDrain').value,
+                thrashBin: document.getElementById('thrashBin').value,
+                cleaningTools: document.getElementById('cleaningTools').value,
+                remarks: document.getElementById('remarks').value
+            };
+
+            try {
+                const response = await fetch('https://script.google.com/macros/s/AKfycbzHx5vBcpCer074t7qoIjWeF7Y6EgVEROgRhZx06VuB9NUplWEC2nEktB8DKWdjtoKd/exec', { // Replace with your Web App URL
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    window.location.href = 'success.html';
+                } else {
+                    status.textContent = 'Gagal mengirim data. Coba lagi.';
+                    status.className = 'error';
+                    status.style.display = 'block';
+                }
+            } catch (error) {
+                status.textContent = 'Error: ' + error.message;
+                status.className = 'error';
+                status.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
